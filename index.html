@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz de Vocabulario</title>
+  <style>
+    :root {
+      --color-bg: #f0f4ff;
+      --color-card: #ffffff;
+      --color-correct: #22c55e;
+      --color-wrong: #ef4444;
+      --color-primary: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--color-bg);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    #header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    #header h1 {
+      font-size: 1.4rem;
+      color: var(--color-primary);
+      font-weight: 700;
+    }
+
+    #score-display {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #374151;
+      background: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    #question-area {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    #progress-label {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    #spanish-word {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      color: #1f2937;
+      line-height: 1.2;
+    }
+
+    #answer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .answer-card {
+      background: var(--color-card);
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 20px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      user-select: none;
+    }
+
+    .answer-card:hover:not(.disabled) {
+      border-color: var(--color-primary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(99,102,241,0.15);
+    }
+
+    .answer-card:active:not(.disabled) {
+      transform: translateY(0);
+    }
+
+    .answer-card.correct {
+      border-color: var(--color-correct);
+      background: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(34,197,94,0.2);
+    }
+
+    .answer-card.wrong {
+      border-color: var(--color-wrong);
+      background: #fef2f2;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.2);
+    }
+
+    .answer-card.disabled {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .card-emoji {
+      font-size: 80px;
+      line-height: 1;
+      display: block;
+    }
+
+    .answer-card.selected {
+      border-color: var(--color-primary);
+      background: #eef2ff;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.25);
+    }
+
+    #submit-area {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    #submit-button {
+      background: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 36px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    #submit-button.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #submit-button:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+
+    #feedback-area {
+      background: white;
+      border-radius: 14px;
+      padding: 18px 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    #feedback-area.visible {
+      display: block;
+    }
+
+    #feedback-message {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 14px;
+    }
+
+    #next-button {
+      background: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    #next-button:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+
+    #next-button:active {
+      transform: translateY(0);
+    }
+
+    #end-screen {
+      display: none;
+      text-align: center;
+      background: white;
+      border-radius: 20px;
+      padding: 40px 30px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      margin-top: 20px;
+    }
+
+    #end-screen.visible {
+      display: block;
+    }
+
+    #end-grade {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--color-primary);
+      margin-bottom: 10px;
+    }
+
+    #end-score {
+      font-size: 1.2rem;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    #end-percent {
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--color-primary);
+      margin: 16px 0;
+    }
+
+    #restart-button {
+      background: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: 10px;
+    }
+
+    #restart-button:hover {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="header">
+      <h1>Quiz de Vocabulario</h1>
+      <div id="score-display">Score: 0 / 0</div>
+    </div>
+
+    <div id="question-area">
+      <div id="progress-label">Pregunta 1 de 25</div>
+      <div id="spanish-word">¿Qué es...?</div>
+    </div>
+
+    <div id="answer-grid">
+      <div class="answer-card" data-index="0">
+        <span class="card-emoji"></span>
+      </div>
+      <div class="answer-card" data-index="1">
+        <span class="card-emoji"></span>
+      </div>
+      <div class="answer-card" data-index="2">
+        <span class="card-emoji"></span>
+      </div>
+      <div class="answer-card" data-index="3">
+        <span class="card-emoji"></span>
+      </div>
+    </div>
+
+    <div id="submit-area">
+      <button id="submit-button">Comprobar →</button>
+    </div>
+
+    <div id="feedback-area">
+      <div id="feedback-message"></div>
+      <button id="next-button">Siguiente →</button>
+    </div>
+
+    <div id="end-screen">
+      <div id="end-grade"></div>
+      <div id="end-percent"></div>
+      <div id="end-score"></div>
+      <button id="restart-button">Jugar de nuevo</button>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = [
+      { article: 'el',  spanish: 'perro',    english: 'dog',      emoji: '🐶' },
+      { article: 'el',  spanish: 'gato',     english: 'cat',      emoji: '🐱' },
+      { article: 'el',  spanish: 'pájaro',   english: 'bird',     emoji: '🐦' },
+      { article: 'el',  spanish: 'pez',      english: 'fish',     emoji: '🐟' },
+      { article: 'el',  spanish: 'caballo',  english: 'horse',    emoji: '🐴' },
+      { article: 'la',  spanish: 'manzana',  english: 'apple',    emoji: '🍎' },
+      { article: 'la',  spanish: 'naranja',  english: 'orange',   emoji: '🍊' },
+      { article: 'el',  spanish: 'pan',      english: 'bread',    emoji: '🍞' },
+      { article: 'la',  spanish: 'leche',    english: 'milk',     emoji: '🥛' },
+      { article: 'el',  spanish: 'queso',    english: 'cheese',   emoji: '🧀' },
+      { article: 'el',  spanish: 'árbol',    english: 'tree',     emoji: '🌳' },
+      { article: 'la',  spanish: 'flor',     english: 'flower',   emoji: '🌸' },
+      { article: 'el',  spanish: 'sol',      english: 'sun',      emoji: '☀️' },
+      { article: 'la',  spanish: 'luna',     english: 'moon',     emoji: '🌙' },
+      { article: 'la',  spanish: 'montaña',  english: 'mountain', emoji: '⛰️' },
+      { article: 'la',  spanish: 'casa',     english: 'house',    emoji: '🏠' },
+      { article: 'el',  spanish: 'coche',    english: 'car',      emoji: '🚗' },
+      { article: 'el',  spanish: 'libro',    english: 'book',     emoji: '📚' },
+      { article: 'la',  spanish: 'silla',    english: 'chair',    emoji: '🪑' },
+      { article: 'la',  spanish: 'llave',    english: 'key',      emoji: '🔑' },
+      { article: 'el',  spanish: 'reloj',    english: 'clock',    emoji: '⏰' },
+      { article: 'el',  spanish: 'zapato',   english: 'shoe',     emoji: '👟' },
+      { article: 'el',  spanish: 'sombrero', english: 'hat',      emoji: '🎩' },
+      { article: 'la',  spanish: 'pelota',   english: 'ball',     emoji: '⚽' },
+      { article: 'el',  spanish: 'barco',    english: 'boat',     emoji: '⛵' },
+    ];
+
+    const state = {
+      deck: [],
+      currentWord: null,
+      score: 0,
+      total: 0,
+      answered: false,
+    };
+
+    const cards = document.querySelectorAll('.answer-card');
+    const scoreDisplay = document.getElementById('score-display');
+    const progressLabel = document.getElementById('progress-label');
+    const spanishWord = document.getElementById('spanish-word');
+    const feedbackArea = document.getElementById('feedback-area');
+    const feedbackMessage = document.getElementById('feedback-message');
+    const nextButton = document.getElementById('next-button');
+    const submitButton = document.getElementById('submit-button');
+    const endScreen = document.getElementById('end-screen');
+    const endGrade = document.getElementById('end-grade');
+    const endScore = document.getElementById('end-score');
+    const endPercent = document.getElementById('end-percent');
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startGame() {
+      state.deck = shuffle([...WORDS]);
+      state.score = 0;
+      state.total = 0;
+      state.answered = false;
+      endScreen.classList.remove('visible');
+      feedbackArea.classList.remove('visible');
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      if (state.deck.length === 0) {
+        showEndScreen();
+        return;
+      }
+
+      state.answered = false;
+      state.currentWord = state.deck.shift();
+
+      const distractors = shuffle(
+        WORDS.filter(w => w.spanish !== state.currentWord.spanish)
+      ).slice(0, 3);
+
+      const options = shuffle([state.currentWord, ...distractors]);
+
+      const questionNumber = state.total + 1;
+      progressLabel.textContent = `Pregunta ${questionNumber} de ${WORDS.length}`;
+      spanishWord.textContent = `${state.currentWord.article} ${state.currentWord.spanish}`;
+
+      cards.forEach((card, i) => {
+        card.querySelector('.card-emoji').textContent = options[i].emoji;
+        card.dataset.word = options[i].spanish;
+        card.classList.remove('correct', 'wrong', 'disabled', 'selected');
+      });
+
+      submitButton.classList.remove('active');
+      feedbackArea.classList.remove('visible');
+    }
+
+    function selectCard(card) {
+      if (state.answered) return;
+      cards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      submitButton.classList.add('active');
+    }
+
+    function submitAnswer() {
+      if (state.answered) return;
+      const selected = document.querySelector('.answer-card.selected');
+      if (!selected) return;
+
+      state.answered = true;
+      state.total++;
+      submitButton.classList.remove('active');
+      cards.forEach(c => c.classList.add('disabled'));
+
+      const chosen = selected.dataset.word;
+      const correct = state.currentWord.spanish;
+
+      if (chosen === correct) {
+        selected.classList.add('correct');
+        state.score++;
+        feedbackMessage.textContent = '¡Correcto! 🎉';
+      } else {
+        selected.classList.add('wrong');
+        cards.forEach(c => {
+          if (c.dataset.word === correct) c.classList.add('correct');
+        });
+        const correctWord = WORDS.find(w => w.spanish === correct);
+        feedbackMessage.textContent = `Incorrecto. La respuesta correcta es ${correctWord.emoji}`;
+      }
+
+      scoreDisplay.textContent = `Score: ${state.score} / ${state.total}`;
+      feedbackArea.classList.add('visible');
+    }
+
+    function showEndScreen() {
+      const pct = Math.round((state.score / state.total) * 100);
+      let grade;
+      if (pct >= 90) grade = '¡Excelente!';
+      else if (pct >= 70) grade = '¡Muy bien!';
+      else if (pct >= 50) grade = 'Buen esfuerzo';
+      else grade = '¡Sigue practicando!';
+
+      endGrade.textContent = grade;
+      endPercent.textContent = `${pct}%`;
+      endScore.textContent = `${state.score} de ${state.total} correctas`;
+      endScreen.classList.add('visible');
+
+      document.getElementById('answer-grid').style.display = 'none';
+      document.getElementById('question-area').style.display = 'none';
+      feedbackArea.classList.remove('visible');
+    }
+
+    // Attach listeners once
+    cards.forEach(card => {
+      card.addEventListener('click', () => selectCard(card));
+    });
+
+    submitButton.addEventListener('click', submitAnswer);
+
+    nextButton.addEventListener('click', () => {
+      document.getElementById('answer-grid').style.display = 'grid';
+      document.getElementById('question-area').style.display = 'block';
+      loadQuestion();
+    });
+
+    document.getElementById('restart-button').addEventListener('click', () => {
+      document.getElementById('answer-grid').style.display = 'grid';
+      document.getElementById('question-area').style.display = 'block';
+      startGame();
+    });
+
+    // Start on load
+    startGame();
+  </script>
+</body>
+</html>
