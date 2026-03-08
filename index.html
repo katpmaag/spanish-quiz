@@ -37,7 +37,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
 
     #header h1 {
@@ -54,6 +54,37 @@
       padding: 6px 14px;
       border-radius: 20px;
       box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    #tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      background: white;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover:not(.active) {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(99,102,241,0.25);
     }
 
     #question-area {
@@ -266,6 +297,11 @@
       <div id="score-display">Score: 0 / 0</div>
     </div>
 
+    <div id="tab-bar">
+      <button class="tab-btn active" data-tab="facil">Fácil</button>
+      <button class="tab-btn" data-tab="moderado">Moderado</button>
+    </div>
+
     <div id="question-area">
       <div id="progress-label">Pregunta 1 de 25</div>
       <div id="spanish-word">¿Qué es...?</div>
@@ -304,7 +340,7 @@
   </div>
 
   <script>
-    const WORDS = [
+    const WORDS_FACIL = [
       { article: 'el',  spanish: 'perro',    english: 'dog',      emoji: '🐶' },
       { article: 'el',  spanish: 'gato',     english: 'cat',      emoji: '🐱' },
       { article: 'el',  spanish: 'pájaro',   english: 'bird',     emoji: '🐦' },
@@ -332,6 +368,36 @@
       { article: 'el',  spanish: 'barco',    english: 'boat',     emoji: '⛵' },
     ];
 
+    const WORDS_MODERADO = [
+      { article: 'la',  spanish: 'mariposa',   english: 'butterfly',  emoji: '🦋' },
+      { article: 'el',  spanish: 'murciélago', english: 'bat',        emoji: '🦇' },
+      { article: 'la',  spanish: 'tortuga',    english: 'tortoise',   emoji: '🐢' },
+      { article: 'el',  spanish: 'pulpo',      english: 'octopus',    emoji: '🐙' },
+      { article: 'el',  spanish: 'búho',       english: 'owl',        emoji: '🦉' },
+      { article: 'el',  spanish: 'flamenco',   english: 'flamingo',   emoji: '🦩' },
+      { article: 'el',  spanish: 'cocodrilo',  english: 'crocodile',  emoji: '🐊' },
+      { article: 'la',  spanish: 'ballena',    english: 'whale',      emoji: '🐳' },
+      { article: 'el',  spanish: 'delfín',     english: 'dolphin',    emoji: '🐬' },
+      { article: 'el',  spanish: 'tiburón',    english: 'shark',      emoji: '🦈' },
+      { article: 'el',  spanish: 'aguacate',   english: 'avocado',    emoji: '🥑' },
+      { article: 'la',  spanish: 'sandía',     english: 'watermelon', emoji: '🍉' },
+      { article: 'el',  spanish: 'champiñón',  english: 'mushroom',   emoji: '🍄' },
+      { article: 'la',  spanish: 'berenjena',  english: 'eggplant',   emoji: '🍆' },
+      { article: 'el',  spanish: 'melocotón',  english: 'peach',      emoji: '🍑' },
+      { article: 'el',  spanish: 'volcán',     english: 'volcano',    emoji: '🌋' },
+      { article: 'el',  spanish: 'arcoíris',   english: 'rainbow',    emoji: '🌈' },
+      { article: 'el',  spanish: 'relámpago',  english: 'lightning',  emoji: '⚡' },
+      { article: 'la',  spanish: 'tormenta',   english: 'storm',      emoji: '⛈️' },
+      { article: 'la',  spanish: 'cascada',    english: 'waterfall',  emoji: '💧' },
+      { article: 'el',  spanish: 'espejo',     english: 'mirror',     emoji: '🪞' },
+      { article: 'la',  spanish: 'escalera',   english: 'ladder',     emoji: '🪜' },
+      { article: 'el',  spanish: 'cohete',     english: 'rocket',     emoji: '🚀' },
+      { article: 'la',  spanish: 'brújula',    english: 'compass',    emoji: '🧭' },
+      { article: 'el',  spanish: 'telescopio', english: 'telescope',  emoji: '🔭' },
+    ];
+
+    let activeWords = WORDS_FACIL;
+
     const state = {
       deck: [],
       currentWord: null,
@@ -352,6 +418,8 @@
     const endGrade = document.getElementById('end-grade');
     const endScore = document.getElementById('end-score');
     const endPercent = document.getElementById('end-percent');
+    const answerGrid = document.getElementById('answer-grid');
+    const questionArea = document.getElementById('question-area');
 
     function shuffle(arr) {
       const a = [...arr];
@@ -363,12 +431,15 @@
     }
 
     function startGame() {
-      state.deck = shuffle([...WORDS]);
+      state.deck = shuffle([...activeWords]);
       state.score = 0;
       state.total = 0;
       state.answered = false;
       endScreen.classList.remove('visible');
       feedbackArea.classList.remove('visible');
+      answerGrid.style.display = 'grid';
+      questionArea.style.display = 'block';
+      scoreDisplay.textContent = 'Score: 0 / 0';
       loadQuestion();
     }
 
@@ -382,13 +453,13 @@
       state.currentWord = state.deck.shift();
 
       const distractors = shuffle(
-        WORDS.filter(w => w.spanish !== state.currentWord.spanish)
+        activeWords.filter(w => w.spanish !== state.currentWord.spanish)
       ).slice(0, 3);
 
       const options = shuffle([state.currentWord, ...distractors]);
 
       const questionNumber = state.total + 1;
-      progressLabel.textContent = `Pregunta ${questionNumber} de ${WORDS.length}`;
+      progressLabel.textContent = `Pregunta ${questionNumber} de ${activeWords.length}`;
       spanishWord.textContent = `${state.currentWord.article} ${state.currentWord.spanish}`;
 
       cards.forEach((card, i) => {
@@ -430,7 +501,7 @@
         cards.forEach(c => {
           if (c.dataset.word === correct) c.classList.add('correct');
         });
-        const correctWord = WORDS.find(w => w.spanish === correct);
+        const correctWord = activeWords.find(w => w.spanish === correct);
         feedbackMessage.textContent = `Incorrecto. La respuesta correcta es ${correctWord.emoji}`;
       }
 
@@ -451,10 +522,20 @@
       endScore.textContent = `${state.score} de ${state.total} correctas`;
       endScreen.classList.add('visible');
 
-      document.getElementById('answer-grid').style.display = 'none';
-      document.getElementById('question-area').style.display = 'none';
+      answerGrid.style.display = 'none';
+      questionArea.style.display = 'none';
       feedbackArea.classList.remove('visible');
     }
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeWords = btn.dataset.tab === 'moderado' ? WORDS_MODERADO : WORDS_FACIL;
+        startGame();
+      });
+    });
 
     // Attach listeners once
     cards.forEach(card => {
@@ -464,14 +545,14 @@
     submitButton.addEventListener('click', submitAnswer);
 
     nextButton.addEventListener('click', () => {
-      document.getElementById('answer-grid').style.display = 'grid';
-      document.getElementById('question-area').style.display = 'block';
+      answerGrid.style.display = 'grid';
+      questionArea.style.display = 'block';
       loadQuestion();
     });
 
     document.getElementById('restart-button').addEventListener('click', () => {
-      document.getElementById('answer-grid').style.display = 'grid';
-      document.getElementById('question-area').style.display = 'block';
+      answerGrid.style.display = 'grid';
+      questionArea.style.display = 'block';
       startGame();
     });
 
